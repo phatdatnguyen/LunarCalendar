@@ -94,12 +94,12 @@
                 return false;
 
             SolarDate solarDate = (SolarDate)obj;
-            return solarDate.Year != year || solarDate.Month != month || solarDate.Day != day;
+            return solarDate.Year == year && solarDate.Month == month && solarDate.Day == day;
         }
 
         public override int GetHashCode()
         {
-            return base.GetHashCode();
+            return HashCode.Combine(year, month, day);
         }
         #endregion
 

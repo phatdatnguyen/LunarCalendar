@@ -178,7 +178,7 @@ namespace LunarCalendar
                     month += " nhuận";
                 months.Add(month);
 
-                if (year == 9999 && month == "12")
+                if (year == 9999 && newMoonDay.Month == 12)
                     break;
                 testDate_Solar = new(newMoonDay.JulianDayNumber + 32);
                 testDate_Lunar = testDate_Solar.ToLunarDate(timeZone);

@@ -153,7 +153,7 @@
                 a11 = GetLunarMonth11(LunarDate.Year, LunarDate.TimeZone);
                 b11 = GetLunarMonth11(LunarDate.Year + 1, LunarDate.TimeZone);
             }
-            long k = (long)Math.Floor(0.5 + (a11 - 2415021.07699869) / 29.530588853);
+            long k = (long)Math.Floor(0.5 + (a11 - 2415021.076998695) / 29.530588853);
             int off = LunarDate.Month - 11;
             if (off < 0)
             {
