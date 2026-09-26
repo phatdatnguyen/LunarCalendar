@@ -75,26 +75,21 @@
         #endregion
 
         #region Operators
-        public static bool operator ==(SolarDate solarDate1, SolarDate solarDate2)
+        public static bool operator ==(SolarDate? solarDate1, SolarDate? solarDate2)
         {
-            return solarDate1.Year == solarDate2.Year && solarDate1.Month == solarDate2.Month && solarDate1.Day == solarDate2.Day;
+            return ReferenceEquals(solarDate1, solarDate2) ||
+                (solarDate1 is not null && solarDate2 is not null &&
+                 solarDate1.julianDayNumber == solarDate2.julianDayNumber);
         }
 
-        public static bool operator !=(SolarDate solarDate1, SolarDate solarDate2)
+        public static bool operator !=(SolarDate? solarDate1, SolarDate? solarDate2)
         {
-            if (solarDate1.Year != solarDate2.Year || solarDate1.Month != solarDate2.Month || solarDate1.Day != solarDate2.Day)
-                return true;
-            else
-                return false;
+            return !(solarDate1 == solarDate2);
         }
 
         public override bool Equals(object? obj)
         {
-            if (obj == null || obj.GetType() != typeof(SolarDate))
-                return false;
-
-            SolarDate solarDate = (SolarDate)obj;
-            return solarDate.Year == year && solarDate.Month == month && solarDate.Day == day;
+            return obj is SolarDate solarDate && this == solarDate;
         }
 
         public override int GetHashCode()
@@ -104,18 +99,8 @@
         #endregion
 
         #region Constructors
-        public SolarDate(int Day, int Month, int Year)
+        public SolarDate(int Day, int Month, int Year) : this(new DateTime(Year, Month, Day))
         {
-            day = Day;
-            month = Month;
-            year = Year;
-
-            int a = (14 - month) / 12;
-            int y = year + 4800 - a;
-            int m = month + 12 * a - 3;
-            julianDayNumber = day + (153 * m + 2) / 5 + 365 * y + y / 4 - y / 100 + y / 400 - 32045;
-            if (julianDayNumber < 2299161)
-                julianDayNumber = day + (153 * m + 2) / 5 + 365 * y + y / 4 - 32083;
         }
 
         public SolarDate(DateTime Date)
@@ -124,37 +109,20 @@
             month = Date.Month;
             year = Date.Year;
 
-            int a = (14 - month) / 12;
-            int y = year + 4800 - a;
-            int m = month + 12 * a - 3;
-            julianDayNumber = day + (153 * m + 2) / 5 + 365 * y + y / 4 - y / 100 + y / 400 - 32045;
-            if (julianDayNumber < 2299161)
-                julianDayNumber = day + (153 * m + 2) / 5 + 365 * y + y / 4 - 32083;
+            // Use the Gregorian calendar throughout, just like DateTime and the UI.
+            julianDayNumber = Date.Ticks / TimeSpan.TicksPerDay + 1721426;
         }
 
         public SolarDate(long JulianDayNumber)
         {
+            if (JulianDayNumber < 1721426 || JulianDayNumber > 5373484)
+                throw new ArgumentOutOfRangeException(nameof(JulianDayNumber), "Ngày nằm ngoài phạm vi từ năm 1 đến năm 9999.");
+
             julianDayNumber = JulianDayNumber;
-            long a;
-            long b;
-            long c;
-            if (JulianDayNumber > 2299160)
-            {
-                a = JulianDayNumber + 32044;
-                b = (4 * a + 3) / 146097;
-                c = a - (b * 146097) / 4;
-            }
-            else
-            {
-                b = 0;
-                c = JulianDayNumber + 32082;
-            }
-            long d = (4 * c + 3) / 1461;
-            long e = c - (1461 * d) / 4;
-            long m = (5 * e + 2) / 153;
-            day = (int)(e - (153 * m + 2) / 5 + 1);
-            month = (int)(m + 3 - 12 * (m / 10));
-            year = (int)(b * 100 + d - 4800 + m / 10);
+            DateTime date = new((JulianDayNumber - 1721426) * TimeSpan.TicksPerDay);
+            day = date.Day;
+            month = date.Month;
+            year = date.Year;
         }
         #endregion
 
@@ -171,50 +139,7 @@
 
         public static int GetNumberOfDaysInMonth(int month, int year)
         {
-            int numberOfDaysInMonth;
-            switch (month)
-            {
-                case 1:
-                    numberOfDaysInMonth = 31;
-                    break;
-                case 2:
-                    if (year % 4 == 0 && !(year % 100 == 0 && !(year % 400 == 0)))
-                        numberOfDaysInMonth = 29;
-                    else
-                        numberOfDaysInMonth = 28;
-                    break;
-                case 3:
-                    numberOfDaysInMonth = 31;
-                    break;
-                case 4:
-                    numberOfDaysInMonth = 30;
-                    break;
-                case 5:
-                    numberOfDaysInMonth = 31;
-                    break;
-                case 6:
-                    numberOfDaysInMonth = 30;
-                    break;
-                case 7:
-                    numberOfDaysInMonth = 31;
-                    break;
-                case 8:
-                    numberOfDaysInMonth = 31;
-                    break;
-                case 9:
-                    numberOfDaysInMonth = 30;
-                    break;
-                case 10:
-                    numberOfDaysInMonth = 31;
-                    break;
-                case 11:
-                    numberOfDaysInMonth = 30;
-                    break;
-                default:
-                    numberOfDaysInMonth = 31;
-                    break;
-            }
-            return numberOfDaysInMonth;
+            return DateTime.DaysInMonth(year, month);
         }
         #endregion
     }

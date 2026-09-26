@@ -1,471 +1,341 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 
 namespace LunarCalendar
 {
     public partial class Main : Form
     {
-        #region Fields
         private readonly int timeZone = 7; // múi giờ Việt Nam
-        //DayCalendar Tab
+        private readonly LunarDate minimumLunarDate;
+        private readonly LunarDate maximumLunarDate;
         private SolarDate currentSolarDate;
         private LunarDate currentLunarDate;
-        //MonthCalendar Tab
         private int currentMonth;
         private int currentYear;
-        #endregion
+        private bool updatingDayControls = true;
+        private bool updatingMonthControls = true;
 
-        #region Constructor
         public Main()
         {
             InitializeComponent();
 
-            currentSolarDate = new SolarDate(DateTime.Today);
+            DateTime today = DateTime.Today;
+            minimumLunarDate = SolarDate.MinValue.ToLunarDate(timeZone);
+            maximumLunarDate = SolarDate.MaxValue.ToLunarDate(timeZone);
+            currentSolarDate = new SolarDate(today);
             currentLunarDate = currentSolarDate.ToLunarDate(timeZone);
-            currentMonth = DateTime.Today.Month;
-            currentYear = DateTime.Today.Year;
+            currentMonth = today.Month;
+            currentYear = today.Year;
+            lunarDayCalendar.SelectedDate = today;
+            lunarMonthCalendar.SelectedMonth = today;
 
-            DayCalendar_FillValues();
+            updatingDayControls = false;
+            updatingMonthControls = false;
+            DayCalendar_UpdateValue();
             MonthCalendar_FillValues();
-
-            lunarDayCalendar.SelectedDate = DateTime.Today;
-            lunarMonthCalendar.SelectedMonth = DateTime.Today;
         }
-        #endregion
 
-        #region Methods
-        //KeyPress
-        private void KeyPressControl(object sender, KeyPressEventArgs e)
+        private void KeyPressControl(object? sender, KeyPressEventArgs e)
         {
-            if (!(Char.IsNumber(e.KeyChar) || Char.IsControl(e.KeyChar)))
+            if (!(e.KeyChar >= '0' && e.KeyChar <= '9') && !char.IsControl(e.KeyChar))
                 e.Handled = true;
         }
 
-        //Tab DayCalendar
-        private void TextBox_KeyDown(object sender, KeyEventArgs e)
+        private void TextBox_KeyDown(object? sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Enter)
             {
+                e.SuppressKeyPress = true;
                 todayButton.Focus();
-                ((TextBox)sender).Focus();
+                ((TextBox)sender!).Focus();
             }
         }
 
-        private void DayCalendar_FillValues()
+        private static void ValidateYear(TextBox textBox, int minimumYear, int maximumYear, CancelEventArgs e)
         {
-            //Solar Date
-            //Year
-            solarYearTextBox.Text = currentSolarDate.Year.ToString("0000");
-            //Month
-            solarMonthComboBox.Text = currentSolarDate.Month.ToString("00");
-            //Day
-            solarDayComboBox.Items.Clear();
-            int n = SolarDate.GetNumberOfDaysInMonth(currentSolarDate.Month, currentSolarDate.Year);
-            for (int i = 1; i <= n; i++)
-                solarDayComboBox.Items.Add((i).ToString("00"));
-            solarDayComboBox.Text = currentSolarDate.Day.ToString("00");
+            if (YearInput.TryParseYear(textBox.Text, minimumYear, maximumYear, out int year))
+            {
+                textBox.Text = year.ToString("0000");
+                return;
+            }
 
-            //Lunar Date
-            //Year
-            lunarYearTextBox.Text = currentLunarDate.Year.ToString("0000");
-            //Month
-            lunarMonthComboBox.Items.Clear();
-            foreach (string month in LunarDate.GetMonths(currentLunarDate.Year, timeZone))
-                lunarMonthComboBox.Items.Add(month);
-            string str = currentLunarDate.Month.ToString("00");
-            if (currentLunarDate.IsLeapMonth)
-                str += " nhuận";
-            lunarMonthComboBox.Text = str;
-            //Day
-            lunarDayComboBox.Items.Clear();
-            int m = LunarDate.GetNumberOfDaysInMonth(currentLunarDate.Month, currentLunarDate.IsLeapMonth, currentLunarDate.Year, timeZone);
-            for (int i = 1; i <= m; i++)
-                lunarDayComboBox.Items.Add(i.ToString("00"));
-            lunarDayComboBox.Text = currentLunarDate.Day.ToString("00");
+            e.Cancel = true;
+            MessageBox.Show("Nhập lại giá trị năm", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            textBox.SelectAll();
         }
 
-        private void LunarDayCalendar_SelectedDateChanged(object sender, EventArgs e)
+        private static string LunarMonthText(int month, bool isLeapMonth)
         {
-            currentSolarDate = new SolarDate(lunarDayCalendar.SelectedDate);
-            currentLunarDate = currentSolarDate.ToLunarDate(timeZone);
+            return month.ToString("00") + (isLeapMonth ? " nhuận" : "");
+        }
 
-            DayCalendar_UpdateValue();
+        private List<string> GetAvailableLunarMonths(int year)
+        {
+            List<string> months = LunarDate.GetMonths(year, timeZone);
+            int minimum = months.IndexOf(LunarMonthText(minimumLunarDate.Month, minimumLunarDate.IsLeapMonth));
+            int maximum = months.IndexOf(LunarMonthText(maximumLunarDate.Month, maximumLunarDate.IsLeapMonth));
+            return months.Where((month, index) =>
+                (year != minimumLunarDate.Year || index >= minimum) &&
+                (year != maximumLunarDate.Year || index <= maximum)).ToList();
+        }
 
-            if (currentSolarDate == SolarDate.MinValue)
-                previousDateButton.Enabled = false;
-            else
-                previousDateButton.Enabled = true;
-
-            if (currentSolarDate == SolarDate.MaxValue)
-                nextDateButton.Enabled = false;
-            else
-                nextDateButton.Enabled = true;
+        private (int Minimum, int Maximum) GetLunarDayRange(int month, bool isLeapMonth, int year)
+        {
+            int minimum = 1;
+            int maximum = LunarDate.GetNumberOfDaysInMonth(month, isLeapMonth, year, timeZone);
+            if (year == minimumLunarDate.Year && month == minimumLunarDate.Month && isLeapMonth == minimumLunarDate.IsLeapMonth)
+                minimum = minimumLunarDate.Day;
+            if (year == maximumLunarDate.Year && month == maximumLunarDate.Month && isLeapMonth == maximumLunarDate.IsLeapMonth)
+                maximum = maximumLunarDate.Day;
+            return (minimum, maximum);
         }
 
         private void DayCalendar_UpdateValue()
         {
-            //Solar Date
-            //Year
-            solarYearTextBox.Text = currentSolarDate.Year.ToString("0000");
-            //Month
-            solarMonthComboBox.Text = currentSolarDate.Month.ToString("00");
-            //Day
-            solarDayComboBox.Items.Clear();
-            int n = SolarDate.GetNumberOfDaysInMonth(currentSolarDate.Month, currentSolarDate.Year);
-            for (int i = 1; i <= n; i++)
-                solarDayComboBox.Items.Add(i.ToString("00"));
-            solarDayComboBox.Text = currentSolarDate.Day.ToString("00");
-
-            //Lunar Date
-            //Year
-            lunarYearTextBox.Text = currentLunarDate.Year.ToString("0000");
-            //Month
-            if (currentLunarDate.Year > 0)
+            updatingDayControls = true;
+            try
             {
+                solarYearTextBox.Text = currentSolarDate.Year.ToString("0000");
+                solarMonthComboBox.Text = currentSolarDate.Month.ToString("00");
+                solarDayComboBox.Items.Clear();
+                int solarDays = SolarDate.GetNumberOfDaysInMonth(currentSolarDate.Month, currentSolarDate.Year);
+                for (int day = 1; day <= solarDays; day++)
+                    solarDayComboBox.Items.Add(day.ToString("00"));
+                solarDayComboBox.Text = currentSolarDate.Day.ToString("00");
+
+                lunarYearTextBox.Text = currentLunarDate.Year.ToString("0000");
                 lunarMonthComboBox.Items.Clear();
-                List<string> months = LunarDate.GetMonths(currentLunarDate.Year, timeZone);
-                foreach (string month in months)
+                foreach (string month in GetAvailableLunarMonths(currentLunarDate.Year))
                     lunarMonthComboBox.Items.Add(month);
-                string str = currentLunarDate.Month.ToString("00");
-                if (currentLunarDate.IsLeapMonth)
-                    str += " nhuận";
-                lunarMonthComboBox.Text = str;
-            }
-            else if (currentLunarDate.Year == 0)
-            {
-                lunarMonthComboBox.Items.Clear();
-                lunarMonthComboBox.Items.Add("11");
-                lunarMonthComboBox.Items.Add("12");
-                lunarMonthComboBox.Text = currentLunarDate.Month.ToString("00");
-            }
+                lunarMonthComboBox.Text = LunarMonthText(currentLunarDate.Month, currentLunarDate.IsLeapMonth);
 
-            //Day
-            if (currentLunarDate.Year > 0 || (currentLunarDate.Year == 0 && currentLunarDate.Month > 11))
-            {
                 lunarDayComboBox.Items.Clear();
-                int m = LunarDate.GetNumberOfDaysInMonth(currentLunarDate.Month, currentLunarDate.IsLeapMonth, currentLunarDate.Year, timeZone);
-                for (int i = 1; i <= m; i++)
-                    lunarDayComboBox.Items.Add((i).ToString("00"));
+                var range = GetLunarDayRange(currentLunarDate.Month, currentLunarDate.IsLeapMonth, currentLunarDate.Year);
+                for (int day = range.Minimum; day <= range.Maximum; day++)
+                    lunarDayComboBox.Items.Add(day.ToString("00"));
                 lunarDayComboBox.Text = currentLunarDate.Day.ToString("00");
-            }
-            else if (currentLunarDate.Year == 0 && currentLunarDate.Month == 11)
-            {
-                lunarDayComboBox.Items.Clear();
-                for (int i = 19; i <= 30; i++)
-                    lunarDayComboBox.Items.Add(i.ToString());
-                lunarDayComboBox.Text = currentLunarDate.Day.ToString("00");
-            }
-        }
 
-        private void SolarYearTextBox_Validating(object sender, CancelEventArgs e)
-        {
-            //Kiểm tra giá trị năm
-            if (currentSolarDate.Year == int.Parse(solarYearTextBox.Text))
-                return;
-
-            try
-            {
-                int year = int.Parse(solarYearTextBox.Text);
-                if (year < 1 || year > 9999)
-                    throw new Exception();
-                solarYearTextBox.Text = year.ToString("0000");
-            }
-            catch
-            {
-                MessageBox.Show("Nhập lại giá trị năm", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                solarYearTextBox.SelectAll();
-                e.Cancel = true;
-            }
-        }
-
-        private void SolarYearTextBox_Validated(object sender, EventArgs e)
-        {
-            int currentSolarYear = int.Parse(solarYearTextBox.Text);
-            DayCalendar_ModifySelectedDate_Solar(currentSolarDate.Month, currentSolarYear);
-            lunarDayCalendar.SelectedDate = new DateTime(currentSolarYear, currentSolarDate.Month, currentSolarDate.Day);
-        }
-
-        private void SolarMonthComboBox_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            if (solarMonthComboBox.SelectedIndex == -1)
-                return;
-
-            int currentSolarMonth = int.Parse(solarMonthComboBox.Text);
-            DayCalendar_ModifySelectedDate_Solar(currentSolarMonth, currentSolarDate.Year);
-            lunarDayCalendar.SelectedDate = new DateTime(currentSolarDate.Year, currentSolarMonth, currentSolarDate.Day);
-        }
-
-        private void DayCalendar_ModifySelectedDate_Solar(int solarMonth, int solarYear)
-        {
-            //Day
-            int n = SolarDate.GetNumberOfDaysInMonth(solarMonth, solarYear);
-            if (currentSolarDate.Day > n)
-                currentSolarDate = new SolarDate(n, solarMonth, solarYear);
-        }
-
-        private void SolarDayComboBox_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            if (solarDayComboBox.SelectedIndex == -1)
-                return;
-
-            int currentSolarDay = int.Parse(solarDayComboBox.Text);
-            lunarDayCalendar.SelectedDate = new DateTime(currentSolarDate.Year, currentSolarDate.Month, currentSolarDay);
-        }
-
-        private void LunarYearTextBox_Validating(object sender, CancelEventArgs e)
-        {
-            //Kiểm tra giá trị năm
-            if (currentLunarDate.Year == int.Parse(lunarYearTextBox.Text))
-                return;
-
-            try
-            {
-                int year = int.Parse(lunarYearTextBox.Text);
-                if (year < 0 || year > 9999)
-                    throw new Exception();
-
-                lunarYearTextBox.Text = year.ToString("0000");
-            }
-            catch
-            {
-                MessageBox.Show("Nhập lại giá trị năm", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                lunarYearTextBox.SelectAll();
-                e.Cancel = true;
-            }
-        }
-
-        private void LunarYearTextBox_Validated(object sender, EventArgs e)
-        {
-            try
-            {
                 errorLabel.Visible = false;
-                previousDateButton.Enabled = true;
-                nextDateButton.Enabled = true;
-
-                int currentLunarYear = int.Parse(lunarYearTextBox.Text);
-                DayCalendar_ModifySelectedDate_Lunar(currentLunarDate.Month, currentLunarDate.IsLeapMonth, currentLunarYear);
-                lunarDayCalendar.SelectedDate = new DateTime(currentSolarDate.Year, currentSolarDate.Month, currentSolarDate.Day);
+                previousDateButton.Enabled = lunarDayCalendar.SelectedDate.Date > DateTime.MinValue.Date;
+                nextDateButton.Enabled = lunarDayCalendar.SelectedDate.Date < DateTime.MaxValue.Date;
             }
-            catch (Exception exc)
+            finally
             {
-                errorLabel.Text = "Lỗi: " + exc.Message;
-                errorLabel.Visible = true;
-                previousDateButton.Enabled = false;
-                nextDateButton.Enabled = false;
+                updatingDayControls = false;
             }
         }
 
-        private void LunarMonthComboBox_SelectedIndexChanged(object sender, EventArgs e)
+        private void LunarDayCalendar_SelectedDateChanged(object? sender, EventArgs e)
         {
-            if (lunarMonthComboBox.SelectedIndex == -1)
+            if (updatingDayControls)
                 return;
 
-            try
-            {
-                errorLabel.Visible = false;
-                previousDateButton.Enabled = true;
-                nextDateButton.Enabled = true;
-
-                int currentLunarMonth = int.Parse(lunarMonthComboBox.Text[..2]);
-                bool currentLunarIsLeapMonth;
-                if (lunarMonthComboBox.Text.Length > 2)
-                    currentLunarIsLeapMonth = true;
-                else
-                    currentLunarIsLeapMonth = false;
-                DayCalendar_ModifySelectedDate_Lunar(currentLunarMonth, currentLunarIsLeapMonth, currentLunarDate.Year);
-                lunarDayCalendar.SelectedDate = new DateTime(currentSolarDate.Year, currentSolarDate.Month, currentSolarDate.Day);
-            }
-            catch (Exception exc)
-            {
-                errorLabel.Text = "Lỗi: " + exc.Message;
-                errorLabel.Visible = true;
-                previousDateButton.Enabled = false;
-                nextDateButton.Enabled = false;
-            }
+            currentSolarDate = new SolarDate(lunarDayCalendar.SelectedDate);
+            currentLunarDate = currentSolarDate.ToLunarDate(timeZone);
+            DayCalendar_UpdateValue();
         }
 
-        private void DayCalendar_ModifySelectedDate_Lunar(int lunarMonth, bool lunarIsLeapMonth, int lunarYear)
+        private void SelectSolarDate(DateTime date)
         {
-            //Check mininum value
-            if (lunarYear == 0)
-            {
-                if (currentLunarDate.Month < 11)
-                {
-                    currentLunarDate = new LunarDate(19, 11, false, 0, timeZone);
-                }
-                else if (currentLunarDate.Month == 11)
-                {
-                    if (currentLunarDate.Day < 19)
-                        currentLunarDate = new LunarDate(19, 11, false, 0, timeZone);
-                    else
-                        currentLunarDate = new LunarDate(currentLunarDate.Day, 11, false, 0, timeZone);
-                }
-            }
-
-            //Month
-            List<string> months = LunarDate.GetMonths(lunarYear, timeZone);
-            if (lunarIsLeapMonth)
-            {
-                bool flag = false;
-                foreach (string month in months)
-                {
-                    if (month.Length > 2 && month[..2] == lunarMonth.ToString("00"))
-                    {
-                        flag = true;
-                        break;
-                    }
-                }
-                if (!flag)
-                    currentLunarDate = new LunarDate(currentLunarDate.Day, lunarMonth, false, lunarYear, timeZone);
-            }
-
-            //Day
-            int n = LunarDate.GetNumberOfDaysInMonth(lunarMonth, lunarIsLeapMonth, lunarYear, timeZone);
-            if (currentLunarDate.Day > n)
-                currentLunarDate = new LunarDate(n, lunarMonth, lunarIsLeapMonth, lunarYear, timeZone);
+            if (lunarDayCalendar.SelectedDate == date)
+                LunarDayCalendar_SelectedDateChanged(lunarDayCalendar, EventArgs.Empty);
             else
-                currentLunarDate = new LunarDate(currentLunarDate.Day, lunarMonth, lunarIsLeapMonth, lunarYear, timeZone);
-            currentSolarDate = currentLunarDate.ToSolarDate();
+                lunarDayCalendar.SelectedDate = date;
         }
 
-        private void LunarDayComboBox_SelectedIndexChanged(object sender, EventArgs e)
+        private void SolarYearTextBox_Validating(object? sender, CancelEventArgs e)
         {
-            if (lunarDayComboBox.SelectedIndex == -1)
+            ValidateYear(solarYearTextBox, 1, 9999, e);
+        }
+
+        private void SolarYearTextBox_Validated(object? sender, EventArgs e)
+        {
+            DayCalendar_ModifySelectedDate_Solar(currentSolarDate.Month, int.Parse(solarYearTextBox.Text));
+        }
+
+        private void SolarMonthComboBox_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            if (updatingDayControls || solarMonthComboBox.SelectedIndex == -1)
                 return;
 
+            DayCalendar_ModifySelectedDate_Solar(int.Parse(solarMonthComboBox.Text), currentSolarDate.Year);
+        }
+
+        private void DayCalendar_ModifySelectedDate_Solar(int month, int year)
+        {
+            int day = Math.Min(currentSolarDate.Day, SolarDate.GetNumberOfDaysInMonth(month, year));
+            SelectSolarDate(new DateTime(year, month, day));
+        }
+
+        private void SolarDayComboBox_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            if (updatingDayControls || solarDayComboBox.SelectedIndex == -1)
+                return;
+
+            SelectSolarDate(new DateTime(currentSolarDate.Year, currentSolarDate.Month, int.Parse(solarDayComboBox.Text)));
+        }
+
+        private void LunarYearTextBox_Validating(object? sender, CancelEventArgs e)
+        {
+            ValidateYear(lunarYearTextBox, minimumLunarDate.Year, maximumLunarDate.Year, e);
+        }
+
+        private void LunarYearTextBox_Validated(object? sender, EventArgs e)
+        {
+            TrySelectLunarDate(() => DayCalendar_ModifySelectedDate_Lunar(
+                currentLunarDate.Month, currentLunarDate.IsLeapMonth, int.Parse(lunarYearTextBox.Text)));
+        }
+
+        private void LunarMonthComboBox_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            if (updatingDayControls || lunarMonthComboBox.SelectedIndex == -1)
+                return;
+
+            TrySelectLunarDate(() => DayCalendar_ModifySelectedDate_Lunar(
+                int.Parse(lunarMonthComboBox.Text[..2]), lunarMonthComboBox.Text.Length > 2, currentLunarDate.Year));
+        }
+
+        private void TrySelectLunarDate(Action selectDate)
+        {
             try
             {
-                errorLabel.Visible = false;
-                previousDateButton.Enabled = true;
-                nextDateButton.Enabled = true;
-
-                int currentLunarDay = int.Parse(lunarDayComboBox.Text);
-                currentLunarDate = new LunarDate(currentLunarDay, currentLunarDate.Month, currentLunarDate.IsLeapMonth, currentLunarDate.Year, timeZone);
-                currentSolarDate = currentLunarDate.ToSolarDate();
-                lunarDayCalendar.SelectedDate = new DateTime(currentSolarDate.Year, currentSolarDate.Month, currentSolarDate.Day);
+                selectDate();
             }
-            catch (Exception exc)
+            catch (ArgumentException exc)
             {
+                // Restore the last valid selection if a conversion cannot be represented by DateTime.
+                LunarDayCalendar_SelectedDateChanged(lunarDayCalendar, EventArgs.Empty);
                 errorLabel.Text = "Lỗi: " + exc.Message;
                 errorLabel.Visible = true;
-                previousDateButton.Enabled = false;
-                nextDateButton.Enabled = false;
             }
         }
 
-        private void PreviousDateButton_Click(object sender, EventArgs e)
+        private void DayCalendar_ModifySelectedDate_Lunar(int month, bool isLeapMonth, int year)
         {
-            lunarDayCalendar.SelectedDate = lunarDayCalendar.SelectedDate.AddDays(-1);
+            List<string> months = LunarDate.GetMonths(year, timeZone);
+            if (!months.Contains(LunarMonthText(month, isLeapMonth)))
+            {
+                // Keep the regular month when the destination year has no corresponding leap month.
+                isLeapMonth = false;
+            }
+
+            int day = Math.Min(currentLunarDate.Day, LunarDate.GetNumberOfDaysInMonth(month, isLeapMonth, year, timeZone));
+            LunarDate candidate = new LunarDate(day, month, isLeapMonth, year, timeZone);
+            long julianDayNumber = Math.Clamp(candidate.JulianDayNumber,
+                SolarDate.MinValue.JulianDayNumber, SolarDate.MaxValue.JulianDayNumber);
+            SelectSolarDate(new SolarDate(julianDayNumber).ToDateTime());
         }
 
-        private void NextDateButton_Click(object sender, EventArgs e)
+        private void LunarDayComboBox_SelectedIndexChanged(object? sender, EventArgs e)
         {
-            lunarDayCalendar.SelectedDate = lunarDayCalendar.SelectedDate.AddDays(1);
+            if (updatingDayControls || lunarDayComboBox.SelectedIndex == -1)
+                return;
+
+            TrySelectLunarDate(() =>
+            {
+                LunarDate candidate = new LunarDate(int.Parse(lunarDayComboBox.Text), currentLunarDate.Month,
+                    currentLunarDate.IsLeapMonth, currentLunarDate.Year, timeZone);
+                SelectSolarDate(candidate.ToSolarDate().ToDateTime());
+            });
         }
 
-        private void TodayButton_Click(object sender, EventArgs e)
+        private void PreviousDateButton_Click(object? sender, EventArgs e)
         {
-            lunarDayCalendar.SelectedDate = DateTime.Today;
+            if (lunarDayCalendar.SelectedDate.Date > DateTime.MinValue.Date)
+                SelectSolarDate(lunarDayCalendar.SelectedDate.AddDays(-1));
         }
 
-        private void DayCalendarRadioButton_CheckedChanged(object sender, EventArgs e)
+        private void NextDateButton_Click(object? sender, EventArgs e)
+        {
+            if (lunarDayCalendar.SelectedDate.Date < DateTime.MaxValue.Date)
+                SelectSolarDate(lunarDayCalendar.SelectedDate.AddDays(1));
+        }
+
+        private void TodayButton_Click(object? sender, EventArgs e)
+        {
+            SelectSolarDate(DateTime.Today);
+        }
+
+        private void DayCalendarRadioButton_CheckedChanged(object? sender, EventArgs e)
         {
             solarYearTextBox.Enabled = solarCalendarRadioButton.Checked;
             solarMonthComboBox.Enabled = solarCalendarRadioButton.Checked;
             solarDayComboBox.Enabled = solarCalendarRadioButton.Checked;
-
             lunarYearTextBox.Enabled = lunarCalendarRadioButton.Checked;
             lunarMonthComboBox.Enabled = lunarCalendarRadioButton.Checked;
             lunarDayComboBox.Enabled = lunarCalendarRadioButton.Checked;
         }
 
-        //Tab MonthCalendar
-        private void YearTextBox_KeyDown(object sender, KeyEventArgs e)
+        private void YearTextBox_KeyDown(object? sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Enter)
             {
+                e.SuppressKeyPress = true;
                 thisMonthButton.Focus();
-                ((TextBox)sender).Focus();
+                ((TextBox)sender!).Focus();
             }
         }
 
         private void MonthCalendar_FillValues()
         {
-            yearTextBox.Text = currentYear.ToString("0000");
-            monthComboBox.Text = currentMonth.ToString("00");
-        }
-
-        private void LunarMonthCalendar_SelectedMonthChanged(object sender, EventArgs e)
-        {
-            currentMonth = lunarMonthCalendar.SelectedMonth.Month;
-            currentYear = lunarMonthCalendar.SelectedMonth.Year;
-
-            yearTextBox.Text = lunarMonthCalendar.SelectedMonth.Year.ToString("0000");
-            monthComboBox.Text = lunarMonthCalendar.SelectedMonth.Month.ToString("00");
-
-            if (currentYear == 1 && currentMonth == 1)
-                previousMonthButton.Enabled = false;
-            else
-                previousMonthButton.Enabled = true;
-
-            if (currentYear == 9999 && currentMonth == 12)
-                nextMonthButton.Enabled = false;
-            else
-                nextMonthButton.Enabled = true;
-        }
-
-        private void YearTextBox_Validating(object sender, CancelEventArgs e)
-        {
-            //Kiểm tra giá trị năm
-            if (currentYear == int.Parse(yearTextBox.Text))
-                return;
-
+            updatingMonthControls = true;
             try
             {
-                int year = int.Parse(yearTextBox.Text);
-                if (year < 1 || year > 9999)
-                    throw new Exception();
-                yearTextBox.Text = year.ToString("0000");
+                yearTextBox.Text = currentYear.ToString("0000");
+                monthComboBox.Text = currentMonth.ToString("00");
+                previousMonthButton.Enabled = currentYear != 1 || currentMonth != 1;
+                nextMonthButton.Enabled = currentYear != 9999 || currentMonth != 12;
             }
-            catch
+            finally
             {
-                MessageBox.Show("Nhập lại giá trị năm", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                yearTextBox.SelectAll();
-                e.Cancel = true;
+                updatingMonthControls = false;
             }
         }
 
-        private void YearTextBox_Validated(object sender, EventArgs e)
+        private void LunarMonthCalendar_SelectedMonthChanged(object? sender, EventArgs e)
         {
-            currentYear = int.Parse(yearTextBox.Text);
-            lunarMonthCalendar.SelectedMonth = new DateTime(currentYear, currentMonth, 1);
+            if (updatingMonthControls)
+                return;
+
+            currentMonth = lunarMonthCalendar.SelectedMonth.Month;
+            currentYear = lunarMonthCalendar.SelectedMonth.Year;
+            MonthCalendar_FillValues();
         }
 
-        private void MonthComboBox_SelectedIndexChanged(object sender, EventArgs e)
+        private void YearTextBox_Validating(object? sender, CancelEventArgs e)
         {
-            currentMonth = int.Parse(monthComboBox.Text);
-            lunarMonthCalendar.SelectedMonth = new DateTime(currentYear, currentMonth, 1);
+            ValidateYear(yearTextBox, 1, 9999, e);
         }
 
-        private void PreviousMonthButton_Click(object sender, EventArgs e)
+        private void YearTextBox_Validated(object? sender, EventArgs e)
         {
-            if (currentMonth == 1)
-                lunarMonthCalendar.SelectedMonth = new DateTime(currentYear - 1, 12, 1);
-            else
-                lunarMonthCalendar.SelectedMonth = new DateTime(currentYear, currentMonth - 1, 1);
+            lunarMonthCalendar.SelectedMonth = new DateTime(int.Parse(yearTextBox.Text), currentMonth, 1);
         }
 
-        private void NextMonthButton_Click(object sender, EventArgs e)
+        private void MonthComboBox_SelectedIndexChanged(object? sender, EventArgs e)
         {
-            if (currentMonth == 12)
-                lunarMonthCalendar.SelectedMonth = new DateTime(currentYear + 1, 1, 1);
-            else
-                lunarMonthCalendar.SelectedMonth = new DateTime(currentYear, currentMonth + 1, 1);
+            if (updatingMonthControls || monthComboBox.SelectedIndex == -1)
+                return;
+
+            lunarMonthCalendar.SelectedMonth = new DateTime(currentYear, int.Parse(monthComboBox.Text), 1);
         }
 
-        private void ThisMonthButton_Click(object sender, EventArgs e)
+        private void PreviousMonthButton_Click(object? sender, EventArgs e)
+        {
+            DateTime month = new DateTime(currentYear, currentMonth, 1);
+            if (month > DateTime.MinValue.Date)
+                lunarMonthCalendar.SelectedMonth = month.AddMonths(-1);
+        }
+
+        private void NextMonthButton_Click(object? sender, EventArgs e)
+        {
+            DateTime month = new DateTime(currentYear, currentMonth, 1);
+            if (month < new DateTime(9999, 12, 1))
+                lunarMonthCalendar.SelectedMonth = month.AddMonths(1);
+        }
+
+        private void ThisMonthButton_Click(object? sender, EventArgs e)
         {
             lunarMonthCalendar.SelectedMonth = DateTime.Today;
         }
-        #endregion
     }
 }

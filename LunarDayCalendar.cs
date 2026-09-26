@@ -25,23 +25,24 @@ namespace LunarCalendar
             get { return calendarType; }
             set
             {
-                calendarType = value;
-                switch (calendarType)
-                {
-                    case LunarCalendarType.Vietnamese:
-                        timeZone = 7;
-                        break;
-                    case LunarCalendarType.Chinese:
-                        timeZone = 8;
-                        break;
-                }
+                if (calendarType == value)
+                    return;
 
-                Invalidate();
+                timeZone = value switch
+                {
+                    LunarCalendarType.Vietnamese => 7,
+                    LunarCalendarType.Chinese => 8,
+                    _ => throw new InvalidEnumArgumentException(nameof(value), (int)value, typeof(LunarCalendarType))
+                };
+                calendarType = value;
+
+                UpdateCalendar();
             }
         }
 
         [Description("Solar date"),
         Category("Behavior"),
+        DesignerSerializationVisibility(DesignerSerializationVisibility.Visible),
         Browsable(true)]
         public DateTime SelectedDate
         {
@@ -52,23 +53,7 @@ namespace LunarCalendar
                     return;
 
                 selectedDate = value;
-
-                SolarDate solarDate = new(selectedDate.Day, selectedDate.Month, selectedDate.Year);
-                solarDayLabel.Text = solarDate.Day.ToString();
-                solarMonthNameLabel.Text = solarDate.MonthName;
-                solarYearLabel.Text = solarDate.Year.ToString();
-                solarDayOfWeekLabel.Text = solarDate.DayOfWeek;
-
-                LunarDate lunarDate = solarDate.ToLunarDate(timeZone);
-                lunarDayLabel.Text = lunarDate.Day.ToString();
-                lunarMonthLabel.Text = lunarDate.Month.ToString();
-                lunarYearLabel.Text = lunarDate.Year.ToString();
-                lunarDayNameLabel.Text = lunarDate.DayName;
-                lunarMonthNameLabel.Text = lunarDate.MonthName;
-                lunarYearNameLabel.Text = lunarDate.YearName;
-                lunarLeapMonthLabel.Visible = lunarDate.IsLeapMonth;
-
-                Invalidate();
+                UpdateCalendar();
 
                 OnSelectedDateChanged(EventArgs.Empty);
             }
@@ -99,8 +84,28 @@ namespace LunarCalendar
                 BindingFlags.SetProperty | BindingFlags.Instance | BindingFlags.NonPublic,
                 null, panel, new object[] { true });
 
-            selectedDate = DateTime.Today;
+            UpdateCalendar();
         }
         #endregion
+
+        private void UpdateCalendar()
+        {
+            SolarDate solarDate = new(selectedDate);
+            solarDayLabel.Text = solarDate.Day.ToString();
+            solarMonthNameLabel.Text = solarDate.MonthName;
+            solarYearLabel.Text = solarDate.Year.ToString();
+            solarDayOfWeekLabel.Text = solarDate.DayOfWeek;
+
+            LunarDate lunarDate = solarDate.ToLunarDate(timeZone);
+            lunarDayLabel.Text = lunarDate.Day.ToString();
+            lunarMonthLabel.Text = lunarDate.Month.ToString();
+            lunarYearLabel.Text = lunarDate.Year.ToString();
+            lunarDayNameLabel.Text = lunarDate.DayName;
+            lunarMonthNameLabel.Text = lunarDate.MonthName;
+            lunarYearNameLabel.Text = lunarDate.YearName;
+            lunarLeapMonthLabel.Visible = lunarDate.IsLeapMonth;
+
+            Invalidate();
+        }
     }
 }

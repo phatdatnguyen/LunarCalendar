@@ -32,7 +32,14 @@
 
         public static long GetNewMoonDay(long k, int timeZone)
         {
+            ValidateTimeZone(timeZone);
             return (long)Math.Floor(NewMoon(k) + 0.5 + timeZone / 24.0);
+        }
+
+        internal static void ValidateTimeZone(int timeZone)
+        {
+            if (timeZone < -12 || timeZone > 14)
+                throw new ArgumentOutOfRangeException(nameof(timeZone), "Múi giờ phải nằm trong khoảng -12 đến 14.");
         }
 
         //Để biết Trung khí nào nằm trong tháng âm lịch nào, ta chỉ cần tính xem mặt trời nằm ở khoảng nào trên đường hoàng đạo
@@ -62,8 +69,11 @@
         //Nếu tháng bắt đầu vào ngày đó không chứa Đông chí thì ta phải lùi lại 1 tháng nữa.
         private static long GetLunarMonth11(int year, int timeZone)
         {
-            SolarDate solarDate = new(31, 12, year);
-            double off = solarDate.JulianDayNumber - 2415021.076998695;
+            // Adjacent lunar years need December anchors outside DateTime's range.
+            // This Gregorian formula also works for the internal years -1, 0 and 10000.
+            long y = year + 4800L;
+            long dayNumber = 31 + (153 * 9 + 2) / 5 + 365 * y + y / 4 - y / 100 + y / 400 - 32045;
+            double off = dayNumber - 2415021.076998695;
             long k = (long)Math.Floor(off / 29.530588853);
             long nm = GetNewMoonDay(k, timeZone);
             double sunLong = GetSunLongitude(nm, timeZone); // sun longitude at local midnight
@@ -94,11 +104,16 @@
 
         public static LunarDate ConvertSolarDateToLunarDate(SolarDate solarDate, int timeZone)
         {
+            ArgumentNullException.ThrowIfNull(solarDate);
+            ValidateTimeZone(timeZone);
             long dayNumber = solarDate.JulianDayNumber;
             long k = (long)Math.Floor((dayNumber - 2415021.076998695) / 29.530588853);
-            long monthStart = GetNewMoonDay(k + 1, timeZone);
-            if (monthStart > dayNumber)
-                monthStart = GetNewMoonDay(k, timeZone);
+            // Correct the mean-month estimate before choosing the containing month.
+            while (GetNewMoonDay(k + 1, timeZone) <= dayNumber)
+                k++;
+            while (GetNewMoonDay(k, timeZone) > dayNumber)
+                k--;
+            long monthStart = GetNewMoonDay(k, timeZone);
             long a11 = GetLunarMonth11(solarDate.Year, timeZone);
             long b11 = a11;
             int lunarYear;
@@ -113,7 +128,7 @@
                 b11 = GetLunarMonth11(solarDate.Year + 1, timeZone);
             }
             int lunarDay = (int)(dayNumber - monthStart + 1);
-            int diff = (int)Math.Floor((double)((monthStart - a11) / 29));
+            int diff = (int)Math.Floor((monthStart - a11) / 29.0);
             bool lunarLeap = false;
             int lunarMonth = diff + 11;
             if (b11 - a11 > 365)
@@ -141,43 +156,57 @@
 
         public static long JulianDayNumberFromLunarDate(LunarDate LunarDate)
         {
+            ArgumentNullException.ThrowIfNull(LunarDate);
+            long k = GetLunarMonthIndex(LunarDate.Month, LunarDate.IsLeapMonth, LunarDate.Year, LunarDate.TimeZone);
+            return GetNewMoonDay(k, LunarDate.TimeZone) + LunarDate.Day - 1;
+        }
+
+        internal static long GetLunarMonthIndex(int month, bool isLeapMonth, int year, int timeZone)
+        {
+            var info = GetLunarMonthInfo(month, year, timeZone);
+            if (isLeapMonth && !info.HasLeapMonth)
+                throw new ArgumentException("Tháng nhuận không tồn tại trong năm đã chọn.", nameof(isLeapMonth));
+            return info.Index + (isLeapMonth ? 1 : 0);
+        }
+
+        internal static (long Index, bool HasLeapMonth) GetLunarMonthInfo(int month, int year, int timeZone)
+        {
+            if (month < 1 || month > 12)
+                throw new ArgumentOutOfRangeException(nameof(month));
+            if (year < 0 || year > 9999)
+                throw new ArgumentOutOfRangeException(nameof(year));
+            ValidateTimeZone(timeZone);
+
             long a11;
             long b11;
-            if (LunarDate.Month < 11)
+            if (month < 11)
             {
-                a11 = GetLunarMonth11(LunarDate.Year - 1, LunarDate.TimeZone);
-                b11 = GetLunarMonth11(LunarDate.Year, LunarDate.TimeZone);
+                a11 = GetLunarMonth11(year - 1, timeZone);
+                b11 = GetLunarMonth11(year, timeZone);
             }
             else
             {
-                a11 = GetLunarMonth11(LunarDate.Year, LunarDate.TimeZone);
-                b11 = GetLunarMonth11(LunarDate.Year + 1, LunarDate.TimeZone);
+                a11 = GetLunarMonth11(year, timeZone);
+                b11 = GetLunarMonth11(year + 1, timeZone);
             }
             long k = (long)Math.Floor(0.5 + (a11 - 2415021.076998695) / 29.530588853);
-            int off = LunarDate.Month - 11;
+            int off = month - 11;
             if (off < 0)
             {
                 off += 12;
             }
+            bool hasLeapMonth = false;
             if (b11 - a11 > 365)
             {
-                int leapOff = GetLeapMonthOffset(a11, LunarDate.TimeZone);
-                int leapMonth = leapOff - 2;
-                if (leapMonth < 0)
-                {
-                    leapMonth += 12;
-                }
-                if (LunarDate.IsLeapMonth && LunarDate.Month != leapMonth)
-                {
-                    throw new Exception("Không thể thực hiện chuyển đổi!");
-                }
-                if (LunarDate.IsLeapMonth || off >= leapOff)
+                int leapOff = GetLeapMonthOffset(a11, timeZone);
+                int leapMonth = (leapOff + 9) % 12 + 1;
+                hasLeapMonth = month == leapMonth;
+                if (off >= leapOff)
                 {
                     off++;
                 }
             }
-            long monthStart = GetNewMoonDay(k + off, LunarDate.TimeZone);
-            return monthStart + LunarDate.Day - 1;
+            return (k + off, hasLeapMonth);
         }
         #endregion
     }

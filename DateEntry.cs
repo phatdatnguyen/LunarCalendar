@@ -27,7 +27,8 @@ namespace LunarCalendar
         #region Properties
         [Description("Ngày dương lịch"),
         Category("Behavior"),
-        Browsable(true)]
+        Browsable(true),
+        DefaultValue(11)]
         public int SolarDate
         {
             get { return int.Parse(lblSolarDate.Text); }
@@ -36,7 +37,8 @@ namespace LunarCalendar
 
         [Description("Ngày âm lịch"),
         Category("Behavior"),
-        Browsable(true)]
+        Browsable(true),
+        DefaultValue(11)]
         public int LunarDate
         {
             get { return int.Parse(lblLunarDate.Text); }
@@ -45,11 +47,17 @@ namespace LunarCalendar
 
         [Description("Tool tip"),
         Category("Behavior"),
-        Browsable(true)]
+        Browsable(true),
+        DefaultValue("")]
         public string ToolTip
         {
-            get { return toolTip1.GetToolTip(lblSolarDate); }
-            set { toolTip1.SetToolTip(lblSolarDate, value); }
+            get { return toolTip1.GetToolTip(lblSolarDate) ?? string.Empty; }
+            set
+            {
+                toolTip1.SetToolTip(this, value);
+                toolTip1.SetToolTip(lblSolarDate, value);
+                toolTip1.SetToolTip(lblLunarDate, value);
+            }
         }
         #endregion
     }

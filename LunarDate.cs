@@ -21,8 +21,8 @@ namespace LunarCalendar
         {
             get
             {
-                SolarDate relatedSolarDate = ToSolarDate();
-                string CelestialStem = (relatedSolarDate.JulianDayNumber % 10) switch
+                long dayNumber = JulianDayNumber;
+                string CelestialStem = (dayNumber % 10) switch
                 {
                     0 => "Quý",
                     1 => "Giáp",
@@ -35,7 +35,7 @@ namespace LunarCalendar
                     8 => "Tân",
                     _ => "Nhâm",
                 };
-                string EarthlyBranch = (relatedSolarDate.JulianDayNumber % 12) switch
+                string EarthlyBranch = (dayNumber % 12) switch
                 {
                     0 => "Sửu",
                     1 => "Dần",
@@ -148,6 +148,10 @@ namespace LunarCalendar
         #region Constructor
         public LunarDate(int day, int month, bool isLeapMonth, int year, int timeZone)
         {
+            int daysInMonth = GetNumberOfDaysInMonth(month, isLeapMonth, year, timeZone);
+            if (day < 1 || day > daysInMonth)
+                throw new ArgumentOutOfRangeException(nameof(day), "Ngày không hợp lệ trong tháng âm lịch đã chọn.");
+
             this.day = day;
             this.month = month;
             this.year = year;
@@ -165,46 +169,21 @@ namespace LunarCalendar
         public static List<string> GetMonths(int year, int timeZone)
         {
             List<string> months = new();
-            LunarDate lunarDate1 = new(1, 1, false, year, timeZone);
-
-            LunarDate newMoonDay = lunarDate1;
-            SolarDate testDate_Solar;
-            LunarDate testDate_Lunar;
-
-            do
+            for (int month = 1; month <= 12; month++)
             {
-                string month = newMoonDay.Month.ToString("00");
-                if (newMoonDay.IsLeapMonth)
-                    month += " nhuận";
-                months.Add(month);
-
-                if (year == 9999 && newMoonDay.Month == 12)
-                    break;
-                testDate_Solar = new(newMoonDay.JulianDayNumber + 32);
-                testDate_Lunar = testDate_Solar.ToLunarDate(timeZone);
-
-                newMoonDay = new(1, testDate_Lunar.Month, testDate_Lunar.isLeapMonth, year, timeZone);
+                var info = CalendarConversion.GetLunarMonthInfo(month, year, timeZone);
+                months.Add(month.ToString("00"));
+                if (info.HasLeapMonth)
+                    months.Add(month.ToString("00") + " nhuận");
             }
-            while (testDate_Lunar.Year == year);
-
             return months;
         }
 
         public static int GetNumberOfDaysInMonth(int month, bool isLeapMonth, int year, int timeZone)
         {
-            if (year == 9999 && month == 12)
-                return 29;
-
-            LunarDate newMoonDay_Lunar = new(1, month, isLeapMonth, year, timeZone);
-            SolarDate newMoonDay_Solar = newMoonDay_Lunar.ToSolarDate();
-
-            SolarDate testDate_Solar = new(newMoonDay_Solar.JulianDayNumber + 32);
-            LunarDate testDate_Lunar = testDate_Solar.ToLunarDate(timeZone);
-
-            LunarDate nextNewMoonDay_Lunar = new(1, testDate_Lunar.Month, testDate_Lunar.isLeapMonth, testDate_Lunar.Year, timeZone);
-            SolarDate nextNewMoonDay_Solar = nextNewMoonDay_Lunar.ToSolarDate();
-
-            return (int)(nextNewMoonDay_Solar.JulianDayNumber - newMoonDay_Solar.JulianDayNumber);
+            long k = CalendarConversion.GetLunarMonthIndex(month, isLeapMonth, year, timeZone);
+            return (int)(CalendarConversion.GetNewMoonDay(k + 1, timeZone) -
+                CalendarConversion.GetNewMoonDay(k, timeZone));
         }
         #endregion
     }
