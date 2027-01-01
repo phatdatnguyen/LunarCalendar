@@ -119,6 +119,108 @@ public class MainFormTests
         Assert.That(Find<TextBox>(form, controlName).Text, Is.EqualTo("0007"));
     }
 
+    [TestCase("solarYearTextBox")]
+    [TestCase("lunarYearTextBox")]
+    [TestCase("yearTextBox")]
+    public void YearFieldsAllowEditingButDoNotTruncateOutOfRangePastes(string fieldName)
+    {
+        using Main form = new();
+        var field = Find<TextBox>(form, fieldName);
+        // The native edit control truncates clipboard input to MaxLength before validation.
+        Assert.That(field.MaxLength, Is.GreaterThanOrEqualTo("10000".Length));
+        foreach (char key in new[] { '0', '9', '\b', '\x16', 'a', '-', '.' })
+        {
+            var input = new KeyPressEventArgs(key);
+            Invoke(field, "OnKeyPress", input);
+            Assert.That(input.Handled, Is.EqualTo(key is 'a' or '-' or '.'), $"Key {(int)key}");
+        }
+    }
+
+    [Test]
+    public void ValidatingAnUnchangedYearPreservesTheSelectedDayInMonthView()
+    {
+        using Main form = new();
+        var month = Find<LunarMonthCalendar>(form, "lunarMonthCalendar");
+        month.SelectedMonth = new DateTime(2024, 1, 31);
+        int changes = 0;
+        month.SelectedMonthChanged += (_, _) => changes++;
+
+        EditYear(form, "yearTextBox", "2024", "YearTextBox");
+
+        Assert.That(month.SelectedMonth, Is.EqualTo(new DateTime(2024, 1, 31)));
+        Assert.That(changes, Is.Zero);
+    }
+
+    [TestCase("solarYearTextBox")]
+    [TestCase("lunarYearTextBox")]
+    [TestCase("yearTextBox")]
+    public void EnterAppliesYearAndEscapeCancelsAnInvalidEdit(string fieldName)
+    {
+        using Main form = new();
+        var day = Find<LunarDayCalendar>(form, "lunarDayCalendar");
+        var month = Find<LunarMonthCalendar>(form, "lunarMonthCalendar");
+        day.SelectedDate = new DateTime(2024, 2, 29);
+        month.SelectedMonth = new DateTime(2024, 1, 31);
+        if (fieldName == "yearTextBox")
+            Find<TabControl>(form, "mainTabControl").SelectedIndex = 1;
+        if (fieldName == "lunarYearTextBox")
+            Find<RadioButton>(form, "lunarCalendarRadioButton").Checked = true;
+        var field = Find<TextBox>(form, fieldName);
+        form.ActiveControl = field;
+        field.Text = "2023";
+        var enter = new KeyEventArgs(Keys.Enter);
+        Invoke(field, "OnKeyDown", enter);
+
+        Assert.That(enter.SuppressKeyPress, Is.True);
+        Assert.That(form.ActiveControl, Is.SameAs(field));
+        DateTime expectedDay = fieldName switch
+        {
+            "solarYearTextBox" => new DateTime(2023, 2, 28),
+            "lunarYearTextBox" => new DateTime(2023, 2, 10), // Day 20 of month 1.
+            _ => new DateTime(2024, 2, 29)
+        };
+        var expectedMonth = fieldName == "yearTextBox" ? new DateTime(2023, 1, 1) : new DateTime(2024, 1, 31);
+        Assert.That(day.SelectedDate, Is.EqualTo(expectedDay));
+        Assert.That(month.SelectedMonth, Is.EqualTo(expectedMonth));
+
+        field.Text = "";
+        var escape = new KeyEventArgs(Keys.Escape);
+        Invoke(field, "OnKeyDown", escape);
+        Assert.That(escape.SuppressKeyPress, Is.True);
+        Assert.That(field.SelectedText, Is.EqualTo("2023"));
+        Assert.That(day.SelectedDate, Is.EqualTo(expectedDay));
+        Assert.That(month.SelectedMonth, Is.EqualTo(expectedMonth));
+    }
+
+    [Test]
+    public void TodayButtonsCanDiscardInvalidYearsEvenWhenAlreadyAtToday()
+    {
+        // An offscreen parent lets PerformClick exercise the actual button wiring.
+        using Panel host = new();
+        using Main form = new() { TopLevel = false };
+        host.Controls.Add(form);
+        host.CreateControl();
+        form.Visible = true;
+        var today = Find<Button>(form, "todayButton");
+        var thisMonth = Find<Button>(form, "thisMonthButton");
+        Assert.That(today.CausesValidation, Is.False);
+        Assert.That(thisMonth.CausesValidation, Is.False);
+
+        var solarYear = Find<TextBox>(form, "solarYearTextBox");
+        form.ActiveControl = solarYear;
+        solarYear.Text = "";
+        today.PerformClick();
+        AssertDaySelectors(form, Find<LunarDayCalendar>(form, "lunarDayCalendar").SelectedDate);
+
+        Find<TabControl>(form, "mainTabControl").SelectedIndex = 1;
+        var monthYear = Find<TextBox>(form, "yearTextBox");
+        form.ActiveControl = monthYear;
+        monthYear.Text = "10000";
+        thisMonth.PerformClick();
+        var selected = Find<LunarMonthCalendar>(form, "lunarMonthCalendar").SelectedMonth;
+        Assert.That(monthYear.Text, Is.EqualTo(selected.Year.ToString("0000")));
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public void CalendarModeEnablesOnlyTheSelectedSetOfInputs(bool lunarMode)

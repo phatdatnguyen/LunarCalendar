@@ -19,10 +19,29 @@ public class CalendarConversionTests
     // https://eclipse.gsfc.nasa.gov/phase/phase2001mst.html
     public static IEnumerable<TestCaseData> KnownConversions()
     {
+        // The 1984 winter solstice falls on different local dates. The calendars
+        // agree again after Vietnam's leap month 2. New Year's Day also differs
+        // by one day in 2007, 2030 and 2053.
+        // https://xemamlich.uhm.vn/calrules_en.html
+        yield return new TestCaseData(21, 1, 1985, 7, 1, 1, false, 1985);
+        yield return new TestCaseData(21, 1, 1985, 8, 1, 12, false, 1984);
+        yield return new TestCaseData(21, 3, 1985, 7, 1, 2, true, 1985);
+        yield return new TestCaseData(21, 3, 1985, 8, 1, 2, false, 1985);
         yield return new TestCaseData(17, 2, 2007, 7, 1, 1, false, 2007);
         yield return new TestCaseData(17, 2, 2007, 8, 30, 12, false, 2006);
         yield return new TestCaseData(18, 2, 2007, 7, 2, 1, false, 2007);
         yield return new TestCaseData(18, 2, 2007, 8, 1, 1, false, 2007);
+        yield return new TestCaseData(2, 2, 2030, 7, 1, 1, false, 2030);
+        yield return new TestCaseData(3, 2, 2030, 8, 1, 1, false, 2030);
+        yield return new TestCaseData(18, 2, 2053, 7, 1, 1, false, 2053);
+        yield return new TestCaseData(19, 2, 2053, 8, 1, 1, false, 2053);
+
+        // Leap month 3 starts a day earlier in Vietnam.
+        // https://amlichvn.net/lich-van-nien/2031/
+        // https://www.hko.gov.hk/en/gts/time/calendar/pdf/files/2031e.pdf
+        yield return new TestCaseData(21, 4, 2031, 7, 1, 3, true, 2031);
+        yield return new TestCaseData(21, 4, 2031, 8, 30, 3, false, 2031);
+
         yield return new TestCaseData(21, 12, 2033, 8, 30, 11, false, 2033);
         yield return new TestCaseData(22, 12, 2033, 8, 1, 11, true, 2033);
         yield return new TestCaseData(19, 1, 2034, 8, 29, 11, true, 2033);
@@ -39,6 +58,8 @@ public class CalendarConversionTests
             yield return new TestCaseData(9, 2, 2024, timeZone, 30, 12, false, 2023);
             yield return new TestCaseData(10, 2, 2024, timeZone, 1, 1, false, 2024);
             yield return new TestCaseData(29, 1, 2025, timeZone, 1, 1, false, 2025);
+            // https://amlichvietnam.vn/kien-thuc/lich-am/lich-am-viet-nam-va-trung-quoc
+            yield return new TestCaseData(6, 2, 2027, timeZone, 1, 1, false, 2027);
         }
     }
 
@@ -79,6 +100,13 @@ public class CalendarConversionTests
     {
         // Lunation 1325 is the February 2007 new moon described above.
         Assert.That(CalendarConversion.GetNewMoonDay(1325, timeZone), Is.EqualTo(expected));
+    }
+
+    [TestCase(long.MinValue)]
+    [TestCase(long.MaxValue)]
+    public void NewMoonDay_RejectsResultsOutsideTheJulianDayNumberRange(long k)
+    {
+        Assert.Throws<OverflowException>(() => CalendarConversion.GetNewMoonDay(k, 7));
     }
 
     [TestCase(-13)]

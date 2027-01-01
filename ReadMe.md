@@ -10,9 +10,11 @@
 
 Tải về tại [trang release](https://github.com/phatdatnguyen/LunarCalendar/releases/).
 
+Khi nhập năm, nhấn **Enter** để áp dụng hoặc **Esc** để khôi phục năm đang chọn. Bạn có thể quay về ngày hoặc tháng hiện tại ngay cả khi chưa nhập xong năm. Nếu mở lịch tháng qua đêm, màu đánh dấu ngày hôm nay sẽ tự cập nhật mà không đổi tháng đang xem.
+
 ### Biên dịch và kiểm tra
 
-Trên Windows, dùng .NET SDK 9 hoặc mới hơn và .NET 9 Windows Desktop Runtime:
+Ứng dụng và bộ kiểm tra sử dụng .NET 10 LTS. Để chạy bản phát hành phụ thuộc vào .NET, hãy cài .NET 10 Desktop Runtime cho Windows. Để biên dịch và kiểm tra, hãy dùng .NET SDK 10 hoặc mới hơn.
 
 ```powershell
 dotnet build LunarCalendar.csproj -c Release
@@ -27,6 +29,8 @@ Ngày dương lịch dùng lịch Gregory cho toàn bộ năm 1–9999, thống 
 
 Năm âm lịch 0 được dùng cho những ngày đầu năm dương lịch 1. Các ngày âm lịch ngoài phạm vi biểu diễn của `DateTime` vẫn có thể có thông tin tháng, nhưng không thể chuyển thành `SolarDate`. Giao diện giới hạn lựa chọn ở các ngày có thể biểu diễn. Ngày không hợp lệ và tháng nhuận không tồn tại sẽ bị từ chối.
 
-Các kiểm tra ở năm rất xa xác nhận tính nhất quán của phép chuyển đổi; chúng không xác nhận độ chính xác thiên văn hoặc lịch sử của công thức âm lịch tại những năm đó.
+Phép tính âm lịch dùng công thức thiên văn gần đúng. Khi thời điểm trăng mới ở sát nửa đêm, chênh lệch vài phút giữa các dự báo có thể làm ngày đầu tháng lệch một ngày. Ví dụ, [Đài Thiên văn Hồng Kông](https://www.hko.gov.hk/en/gts/time/conversion.htm) lưu ý trường hợp tháng 9/2057 và tháng 8/2097 ở múi giờ UTC+8.
+
+Các kiểm tra ở những năm cách xa hiện tại xác nhận tính nhất quán của phép chuyển đổi. Độ chính xác thiên văn và lịch sử ở những năm đó chưa được kiểm chứng.
 
 

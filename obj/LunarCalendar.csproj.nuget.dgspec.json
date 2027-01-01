@@ -10,7 +10,7 @@
         "projectUniqueName": "C:\\Users\\nguye\\source\\repos\\LunarCalendar\\LunarCalendar.csproj",
         "projectName": "LunarCalendar",
         "projectPath": "C:\\Users\\nguye\\source\\repos\\LunarCalendar\\LunarCalendar.csproj",
-        "packagesPath": "C:\\Users\\CodexSandboxOffline\\.nuget\\packages\\",
+        "packagesPath": "C:\\Users\\nguye\\.nuget\\packages\\",
         "outputPath": "C:\\Users\\nguye\\source\\repos\\LunarCalendar\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
@@ -45,7 +45,7 @@
           "auditLevel": "low",
           "auditMode": "direct"
         },
-        "SdkAnalysisLevel": "10.0.400"
+        "SdkAnalysisLevel": "11.0.100"
       },
       "frameworks": {
         "net9.0-windows8.0": {
@@ -70,7 +70,7 @@
               "privateAssets": "none"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.401/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\11.0.101/PortableRuntimeIdentifierGraph.json"
         }
       }
     }

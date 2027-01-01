@@ -42,11 +42,21 @@ namespace LunarCalendar
 
         private void TextBox_KeyDown(object? sender, KeyEventArgs e)
         {
+            if (sender is not TextBox field)
+                return;
+
             if (e.KeyCode == Keys.Enter)
             {
                 e.SuppressKeyPress = true;
-                todayButton.Focus();
-                ((TextBox)sender!).Focus();
+                Validate();
+            }
+            else if (e.KeyCode == Keys.Escape)
+            {
+                e.SuppressKeyPress = true;
+                int year = field == yearTextBox ? currentYear :
+                    field == lunarYearTextBox ? currentLunarDate.Year : currentSolarDate.Year;
+                field.Text = year.ToString("0000");
+                field.SelectAll();
             }
         }
 
@@ -149,7 +159,8 @@ namespace LunarCalendar
 
         private void SolarYearTextBox_Validated(object? sender, EventArgs e)
         {
-            DayCalendar_ModifySelectedDate_Solar(currentSolarDate.Month, int.Parse(solarYearTextBox.Text));
+            if (YearInput.TryParseYear(solarYearTextBox.Text, 1, 9999, out int year) && year != currentSolarDate.Year)
+                DayCalendar_ModifySelectedDate_Solar(currentSolarDate.Month, year);
         }
 
         private void SolarMonthComboBox_SelectedIndexChanged(object? sender, EventArgs e)
@@ -181,8 +192,10 @@ namespace LunarCalendar
 
         private void LunarYearTextBox_Validated(object? sender, EventArgs e)
         {
-            TrySelectLunarDate(() => DayCalendar_ModifySelectedDate_Lunar(
-                currentLunarDate.Month, currentLunarDate.IsLeapMonth, int.Parse(lunarYearTextBox.Text)));
+            if (YearInput.TryParseYear(lunarYearTextBox.Text, minimumLunarDate.Year, maximumLunarDate.Year, out int year)
+                && year != currentLunarDate.Year)
+                TrySelectLunarDate(() => DayCalendar_ModifySelectedDate_Lunar(
+                    currentLunarDate.Month, currentLunarDate.IsLeapMonth, year));
         }
 
         private void LunarMonthComboBox_SelectedIndexChanged(object? sender, EventArgs e)
@@ -265,16 +278,6 @@ namespace LunarCalendar
             lunarDayComboBox.Enabled = lunarCalendarRadioButton.Checked;
         }
 
-        private void YearTextBox_KeyDown(object? sender, KeyEventArgs e)
-        {
-            if (e.KeyCode == Keys.Enter)
-            {
-                e.SuppressKeyPress = true;
-                thisMonthButton.Focus();
-                ((TextBox)sender!).Focus();
-            }
-        }
-
         private void MonthCalendar_FillValues()
         {
             updatingMonthControls = true;
@@ -308,7 +311,8 @@ namespace LunarCalendar
 
         private void YearTextBox_Validated(object? sender, EventArgs e)
         {
-            lunarMonthCalendar.SelectedMonth = new DateTime(int.Parse(yearTextBox.Text), currentMonth, 1);
+            if (YearInput.TryParseYear(yearTextBox.Text, 1, 9999, out int year) && year != currentYear)
+                lunarMonthCalendar.SelectedMonth = new DateTime(year, currentMonth, 1);
         }
 
         private void MonthComboBox_SelectedIndexChanged(object? sender, EventArgs e)
@@ -335,7 +339,10 @@ namespace LunarCalendar
 
         private void ThisMonthButton_Click(object? sender, EventArgs e)
         {
-            lunarMonthCalendar.SelectedMonth = DateTime.Today;
+            DateTime today = DateTime.Today;
+            if (lunarMonthCalendar.SelectedMonth == today)
+                MonthCalendar_FillValues();
+            lunarMonthCalendar.SelectedMonth = today;
         }
     }
 }

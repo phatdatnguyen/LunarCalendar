@@ -117,13 +117,10 @@
             // 
             // lunarDayCalendar
             // 
-            lunarDayCalendar.BackgroundImage = (Image)resources.GetObject("lunarDayCalendar.BackgroundImage");
-            lunarDayCalendar.BackgroundImageLayout = ImageLayout.Stretch;
             lunarDayCalendar.Dock = DockStyle.Fill;
             lunarDayCalendar.Location = new Point(311, 3);
             lunarDayCalendar.Margin = new Padding(4, 3, 4, 3);
             lunarDayCalendar.Name = "lunarDayCalendar";
-            lunarDayCalendar.SelectedDate = new DateTime(2017, 3, 9, 0, 0, 0, 0);
             lunarDayCalendar.Size = new Size(453, 516);
             lunarDayCalendar.TabIndex = 1;
             lunarDayCalendar.SelectedDateChanged += LunarDayCalendar_SelectedDateChanged;
@@ -170,6 +167,7 @@
             // 
             // todayButton
             // 
+            todayButton.CausesValidation = false;
             todayButton.Cursor = Cursors.Hand;
             todayButton.Location = new Point(53, 410);
             todayButton.Margin = new Padding(4, 3, 4, 3);
@@ -330,7 +328,6 @@
             lunarYearTextBox.Enabled = false;
             lunarYearTextBox.Location = new Point(105, 236);
             lunarYearTextBox.Margin = new Padding(4, 3, 4, 3);
-            lunarYearTextBox.MaxLength = 4;
             lunarYearTextBox.Name = "lunarYearTextBox";
             lunarYearTextBox.Size = new Size(116, 26);
             lunarYearTextBox.TabIndex = 5;
@@ -344,7 +341,6 @@
             // 
             solarYearTextBox.Location = new Point(105, 53);
             solarYearTextBox.Margin = new Padding(4, 3, 4, 3);
-            solarYearTextBox.MaxLength = 4;
             solarYearTextBox.Name = "solarYearTextBox";
             solarYearTextBox.Size = new Size(116, 26);
             solarYearTextBox.TabIndex = 1;
@@ -410,14 +406,11 @@
             // 
             // lunarMonthCalendar
             // 
-            lunarMonthCalendar.BackgroundImage = (Image)resources.GetObject("lunarMonthCalendar.BackgroundImage");
-            lunarMonthCalendar.BackgroundImageLayout = ImageLayout.Stretch;
             lunarMonthCalendar.Dock = DockStyle.Fill;
             lunarMonthCalendar.Font = new Font("Microsoft Sans Serif", 8.25F, FontStyle.Regular, GraphicsUnit.Point);
             lunarMonthCalendar.Location = new Point(5, 96);
             lunarMonthCalendar.Margin = new Padding(5, 6, 5, 6);
             lunarMonthCalendar.Name = "lunarMonthCalendar";
-            lunarMonthCalendar.SelectedMonth = new DateTime(2016, 5, 15, 0, 0, 0, 0);
             lunarMonthCalendar.Size = new Size(758, 420);
             lunarMonthCalendar.TabIndex = 1;
             lunarMonthCalendar.SelectedMonthChanged += LunarMonthCalendar_SelectedMonthChanged;
@@ -441,12 +434,11 @@
             // 
             yearTextBox.Location = new Point(83, 7);
             yearTextBox.Margin = new Padding(4, 3, 4, 3);
-            yearTextBox.MaxLength = 4;
             yearTextBox.Name = "yearTextBox";
             yearTextBox.Size = new Size(116, 26);
             yearTextBox.TabIndex = 0;
             yearTextBox.Text = "2016";
-            yearTextBox.KeyDown += YearTextBox_KeyDown;
+            yearTextBox.KeyDown += TextBox_KeyDown;
             yearTextBox.KeyPress += KeyPressControl;
             yearTextBox.Validating += YearTextBox_Validating;
             yearTextBox.Validated += YearTextBox_Validated;
@@ -463,6 +455,7 @@
             // 
             // thisMonthButton
             // 
+            thisMonthButton.CausesValidation = false;
             thisMonthButton.Cursor = Cursors.Hand;
             thisMonthButton.Location = new Point(536, 43);
             thisMonthButton.Margin = new Padding(4, 3, 4, 3);

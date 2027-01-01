@@ -33,7 +33,7 @@
         public static long GetNewMoonDay(long k, int timeZone)
         {
             ValidateTimeZone(timeZone);
-            return (long)Math.Floor(NewMoon(k) + 0.5 + timeZone / 24.0);
+            return checked((long)Math.Floor(NewMoon(k) + 0.5 + timeZone / 24.0));
         }
 
         internal static void ValidateTimeZone(int timeZone)

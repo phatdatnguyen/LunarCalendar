@@ -11,6 +11,7 @@ namespace LunarCalendar
 
         #region Fields
         private DateTime selectedMonth = DateTime.Today;
+        private DateTime highlightedDate;
         private int timeZone = 7;
         private LunarCalendarType calendarType = LunarCalendarType.Vietnamese;
         #endregion
@@ -50,7 +51,10 @@ namespace LunarCalendar
             set
             {
                 if (selectedMonth == value)
+                {
+                    RefreshToday(DateTime.Today);
                     return;
+                }
 
                 selectedMonth = value;
                 UpdateCalendar();
@@ -85,14 +89,34 @@ namespace LunarCalendar
                 null, tableLayoutPanel, new object[] { true });
 
             UpdateCalendar();
+
+            // Keep the highlight current after midnight or sleep without moving the selection.
+            var clock = new System.Windows.Forms.Timer(components ??= new Container()) { Interval = 30_000 };
+            clock.Tick += (_, _) => RefreshToday(DateTime.Today);
+            Load += UpdateClock;
+            VisibleChanged += UpdateClock;
+
+            void UpdateClock(object? sender, EventArgs e)
+            {
+                clock.Enabled = Visible && IsHandleCreated && !DesignMode && !Disposing && !IsDisposed;
+                if (clock.Enabled)
+                    RefreshToday(DateTime.Today);
+            }
         }
         #endregion
 
-        private void UpdateCalendar()
+        internal void RefreshToday(DateTime today)
+        {
+            if (today.Date != highlightedDate)
+                UpdateCalendar(today.Date);
+        }
+
+        private void UpdateCalendar() => UpdateCalendar(DateTime.Today);
+
+        private void UpdateCalendar(DateTime today)
         {
             DateTime firstDayOfMonth = new(selectedMonth.Year, selectedMonth.Month, 1);
             int startColumn = (int)firstDayOfMonth.DayOfWeek;
-            DateTime today = DateTime.Today;
 
             foreach (DateEntry dateEntry in tableLayoutPanel.Controls.OfType<DateEntry>())
             {
@@ -130,6 +154,7 @@ namespace LunarCalendar
                 dateEntry.Visible = true;
             }
 
+            highlightedDate = today;
             Invalidate();
         }
     }

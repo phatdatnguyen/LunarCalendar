@@ -128,9 +128,9 @@
             lunarDayNameLabel.BackColor = Color.Transparent;
             lunarDayNameLabel.Font = new Font("Cambria", 14.25F, FontStyle.Regular, GraphicsUnit.Point);
             lunarDayNameLabel.ForeColor = Color.Green;
-            lunarDayNameLabel.Location = new Point(18, 431);
+            lunarDayNameLabel.Location = new Point(4, 427);
             lunarDayNameLabel.Name = "lunarDayNameLabel";
-            lunarDayNameLabel.Size = new Size(100, 25);
+            lunarDayNameLabel.Size = new Size(128, 33);
             lunarDayNameLabel.TabIndex = 0;
             lunarDayNameLabel.Text = "Đinh sửu";
             lunarDayNameLabel.TextAlign = ContentAlignment.MiddleCenter;
@@ -153,9 +153,9 @@
             lunarMonthNameLabel.BackColor = Color.Transparent;
             lunarMonthNameLabel.Font = new Font("Cambria", 14.25F, FontStyle.Regular, GraphicsUnit.Point);
             lunarMonthNameLabel.ForeColor = Color.Green;
-            lunarMonthNameLabel.Location = new Point(152, 431);
+            lunarMonthNameLabel.Location = new Point(138, 427);
             lunarMonthNameLabel.Name = "lunarMonthNameLabel";
-            lunarMonthNameLabel.Size = new Size(100, 25);
+            lunarMonthNameLabel.Size = new Size(128, 33);
             lunarMonthNameLabel.TabIndex = 0;
             lunarMonthNameLabel.Text = "Bính tý";
             lunarMonthNameLabel.TextAlign = ContentAlignment.MiddleCenter;
@@ -190,9 +190,9 @@
             lunarYearNameLabel.BackColor = Color.Transparent;
             lunarYearNameLabel.Font = new Font("Cambria", 14.25F, FontStyle.Regular, GraphicsUnit.Point);
             lunarYearNameLabel.ForeColor = Color.Green;
-            lunarYearNameLabel.Location = new Point(303, 431);
+            lunarYearNameLabel.Location = new Point(289, 427);
             lunarYearNameLabel.Name = "lunarYearNameLabel";
-            lunarYearNameLabel.Size = new Size(100, 25);
+            lunarYearNameLabel.Size = new Size(128, 33);
             lunarYearNameLabel.TabIndex = 0;
             lunarYearNameLabel.Text = "Giáp ngọ";
             lunarYearNameLabel.TextAlign = ContentAlignment.MiddleCenter;
@@ -216,7 +216,7 @@
             lunarLeapMonthLabel.ForeColor = Color.Green;
             lunarLeapMonthLabel.Location = new Point(152, 391);
             lunarLeapMonthLabel.Name = "lunarLeapMonthLabel";
-            lunarLeapMonthLabel.Size = new Size(100, 25);
+            lunarLeapMonthLabel.Size = new Size(100, 30);
             lunarLeapMonthLabel.TabIndex = 0;
             lunarLeapMonthLabel.Text = "nhuận";
             lunarLeapMonthLabel.TextAlign = ContentAlignment.MiddleCenter;

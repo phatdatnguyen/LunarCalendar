@@ -24,6 +24,25 @@ public class CalendarControlTests
     }
 
     [Test]
+    public void LongLunarNamesFitOnOneLineInAllThreeColumns()
+    {
+        using LunarDayCalendar calendar = new();
+        // Each of the day, month and year names can be Nhâm Thân.
+        foreach (var (date, name) in new[]
+        {
+            (new DateTime(2024, 3, 9), "lunarDayNameLabel"),
+            (new DateTime(2024, 8, 23), "lunarMonthNameLabel"),
+            (new DateTime(1992, 7, 1), "lunarYearNameLabel")
+        })
+        {
+            calendar.SelectedDate = date;
+            var label = Find<Label>(calendar, name);
+            Assert.That(label.Text, Is.EqualTo("Nhâm Thân"));
+            Assert.That(label.Width, Is.GreaterThanOrEqualTo(label.GetPreferredSize(Size.Empty).Width), name);
+        }
+    }
+
+    [Test]
     public void DaySelectionRefreshesLabelsBeforeRaisingOneEvent()
     {
         using LunarDayCalendar calendar = new() { SelectedDate = new DateTime(2024, 2, 9) };
@@ -197,6 +216,43 @@ public class CalendarControlTests
             DateEntry cell = Find<DateEntry>(calendar, $"de{index / 7 + 1}{index % 7 + 1}");
             Assert.That(cell.BackColor, Is.EqualTo(index == todayIndex ? Color.Pink : Color.Transparent), $"Cell {index}");
         }
+    }
+
+    [Test]
+    public void ShowingTheMonthViewRefreshesAStaleHighlightImmediately()
+    {
+        using LunarMonthCalendar calendar = new();
+        calendar.CreateControl();
+        calendar.Visible = false;
+        calendar.RefreshToday(calendar.SelectedMonth.AddMonths(-2));
+        var cells = Find<TableLayoutPanel>(calendar, "tableLayoutPanel").Controls.OfType<DateEntry>();
+        Assert.That(cells.Count(cell => cell.BackColor == Color.Pink), Is.Zero);
+
+        calendar.Visible = true;
+
+        Assert.That(cells.Count(cell => cell.BackColor == Color.Pink), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void MidnightMovesTheHighlightAcrossMonthsWithoutChangingTheSelectedMonth()
+    {
+        DateTime january = new(2024, 1, 1);
+        using LunarMonthCalendar calendar = new() { SelectedMonth = january };
+        int changes = 0;
+        calendar.SelectedMonthChanged += (_, _) => changes++;
+        var lastDay = Find<DateEntry>(calendar, "de54");
+        var nextDay = Find<DateEntry>(calendar, "de55");
+
+        calendar.RefreshToday(new DateTime(2024, 1, 31, 23, 59, 59));
+        Assert.That(lastDay.BackColor, Is.EqualTo(Color.Pink));
+        calendar.RefreshToday(new DateTime(2024, 2, 1));
+        Assert.That(lastDay.BackColor, Is.EqualTo(Color.Transparent));
+        Assert.That(nextDay.BackColor, Is.EqualTo(Color.Pink));
+
+        calendar.RefreshToday(new DateTime(2024, 3, 1));
+        Assert.That(nextDay.BackColor, Is.EqualTo(Color.Transparent));
+        Assert.That(calendar.SelectedMonth, Is.EqualTo(january));
+        Assert.That(changes, Is.Zero);
     }
 
     [Test]
