@@ -14,9 +14,9 @@ In Visual Studio, open the solution, build it, then choose **Test > Test Explore
 
 | Category | Coverage |
 | --- | --- |
-| `Unit` | Solar and lunar date validation, equality, calendar names, known conversion results, leap months, time zones and year-input parsing. |
+| `Unit` | Solar and lunar date validation, equality, calendar names, known conversions, leap months, time zones, year input, recurrence in both lunar systems, settings, JSON storage, concurrent edits and recovery across file versions. |
 | `Regression` | Daily conversion round trips from 1900 through 2100, Gregorian consistency, range boundaries and lunar month continuity. |
-| `UI` | Calendar initialization, long lunar names, selection events, month grid and midnight rollover, Enter and Escape in year fields, Today buttons and navigation limits. |
+| `UI` | Calendar initialization, long lunar names, selection events, month grid and midnight rollover, year fields, Today buttons, navigation limits, typed event dates, leap policy changes, event creation and editing, filtering, sorted selection, previews, marker centering, switching lunar systems and restoring custom fonts, colors and backgrounds. |
 
 Run one group when working on a focused change:
 
@@ -26,7 +26,7 @@ dotnet test LunarCalendar.sln -c Release --filter "TestCategory=UI"
 dotnet test LunarCalendar.sln -c Release --filter "TestCategory=Regression"
 ```
 
-The WinForms checks run on STA threads without parallel execution, create fresh controls, and dispose them after use. They do not show application windows. Year-input parsing is tested through the same internal helper used by the form, so invalid-input tests do not display blocking message boxes. Layout, focus behavior and interaction with the message boxes still require a manual UI check.
+The WinForms checks run on STA threads without parallel execution, create fresh controls, and dispose them after use. They use offscreen controls and temporary event directories. Year-input parsing is tested through the same internal helper used by the form, so invalid-input tests do not display blocking message boxes. Native file and color dialogs, confirmation prompts and live keyboard focus still need manual verification.
 
 Known-date cases check both conversion directions against published dates, including the 1985, 2007, 2030 and 2053 differences between Vietnamese and Chinese New Year. Round-trip and continuity tests check internal consistency. Astronomical and historical accuracy in the far past or future remains unverified.
 

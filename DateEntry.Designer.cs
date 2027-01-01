@@ -29,8 +29,8 @@
         private void InitializeComponent()
         {
             this.components = new System.ComponentModel.Container();
-            this.lblSolarDate = new System.Windows.Forms.Label();
-            this.lblLunarDate = new System.Windows.Forms.Label();
+            this.lblSolarDate = new DateNumberLabel();
+            this.lblLunarDate = new DateNumberLabel();
             this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
             this.SuspendLayout();
             // 

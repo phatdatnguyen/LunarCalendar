@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using System.Reflection;
+using LunarCalendar.Events;
 
 namespace LunarCalendar
 {
@@ -12,6 +13,9 @@ namespace LunarCalendar
         #region Fields
         private DateTime selectedMonth = DateTime.Today;
         private DateTime highlightedDate;
+        private IReadOnlyList<CalendarEvent> events = [];
+        private readonly ViewAppearance appearance;
+        private CalendarSettings settings = new();
         private int timeZone = 7;
         private LunarCalendarType calendarType = LunarCalendarType.Vietnamese;
         #endregion
@@ -82,6 +86,8 @@ namespace LunarCalendar
         public LunarMonthCalendar()
         {
             InitializeComponent();
+            appearance = new ViewAppearance(this);
+            tableLayoutPanel.BackColor = Color.Transparent;
 
             // Enable double buffering
             typeof(Panel).InvokeMember("DoubleBuffered",
@@ -111,6 +117,36 @@ namespace LunarCalendar
                 UpdateCalendar(today.Date);
         }
 
+        internal IEnumerable<DateEntry> Cells => tableLayoutPanel.Controls.OfType<DateEntry>();
+
+        internal void ApplySettings(CalendarSettings value)
+        {
+            settings = value;
+            appearance.SetBackground(settings.MonthBackground);
+            foreach (var label in tableLayoutPanel.Controls.OfType<Label>())
+            {
+                label.Font = appearance.FontFor(settings, CalendarPart.ColumnTitles);
+                label.ForeColor = tableLayoutPanel.GetColumn(label) switch
+                {
+                    0 => ColorFor(CalendarPart.Sunday, Color.Red),
+                    6 => ColorFor(CalendarPart.Saturday, Color.Blue),
+                    _ => ColorFor(CalendarPart.ColumnTitles, Color.Black)
+                };
+            }
+            var type = settings.Calendar == LunarSystem.Chinese ? LunarCalendarType.Chinese : LunarCalendarType.Vietnamese;
+            if (CalendarType == type) UpdateCalendar();
+            else CalendarType = type;
+        }
+
+        private Color ColorFor(CalendarPart part, Color fallback) =>
+            settings.Styles.TryGetValue(part, out var value) ? value.Color : fallback;
+
+        internal void SetEvents(IReadOnlyList<CalendarEvent> entries)
+        {
+            events = entries;
+            UpdateCalendar();
+        }
+
         private void UpdateCalendar() => UpdateCalendar(DateTime.Today);
 
         private void UpdateCalendar(DateTime today)
@@ -118,7 +154,12 @@ namespace LunarCalendar
             DateTime firstDayOfMonth = new(selectedMonth.Year, selectedMonth.Month, 1);
             int startColumn = (int)firstDayOfMonth.DayOfWeek;
 
-            foreach (DateEntry dateEntry in tableLayoutPanel.Controls.OfType<DateEntry>())
+            int first = DateOnly.FromDateTime(firstDayOfMonth).DayNumber - startColumn;
+            var occurrences = Recurrence.InRange(events, DateOnly.FromDayNumber(Math.Max(0, first)),
+                DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber, first + 41)), timeZone);
+            Font solarFont = appearance.FontFor(settings, CalendarPart.SolarCell);
+            Font lunarFont = appearance.FontFor(settings, CalendarPart.LunarCell);
+            foreach (DateEntry dateEntry in Cells)
             {
                 int row = tableLayoutPanel.GetRow(dateEntry) - 1; // Row zero contains weekday headings.
                 int column = tableLayoutPanel.GetColumn(dateEntry);
@@ -128,6 +169,9 @@ namespace LunarCalendar
                 // The first and last calendar months have cells outside DateTime's range.
                 if (ticks < DateTime.MinValue.Ticks || ticks > DateTime.MaxValue.Ticks)
                 {
+                    dateEntry.SetTextStyles(solarFont, lunarFont, Color.Gray, Color.Gray);
+                    dateEntry.ToolTip = "";
+                    dateEntry.ShowEvents(null, []);
                     dateEntry.Visible = false;
                     continue;
                 }
@@ -146,11 +190,15 @@ namespace LunarCalendar
                     "Ngày " + lunarDate.Day + " - " + lunarDate.DayName + "\n\t" +
                     "Tháng " + lunarDate.Month + (lunarDate.IsLeapMonth ? " nhuận" : "") + " - " + lunarDate.MonthName + "\n\t" +
                     "Năm " + lunarDate.Year + " - " + lunarDate.YearName;
-                dateEntry.BackColor = date == today ? Color.Pink : Color.Transparent;
-
-                dateEntry.ForeColor = date.Month != selectedMonth.Month ? Color.Gray :
-                    date.DayOfWeek == DayOfWeek.Saturday ? Color.Blue :
-                    date.DayOfWeek == DayOfWeek.Sunday ? Color.Red : Color.Black;
+                DateOnly civil = DateOnly.FromDateTime(date);
+                dateEntry.ShowEvents(civil, occurrences.GetValueOrDefault(civil) ?? []);
+                dateEntry.BackColor = date == today ? ColorFor(CalendarPart.Today, Color.Pink) : Color.Transparent;
+                Color? special = date.Month != selectedMonth.Month ? ColorFor(CalendarPart.Adjacent, Color.Gray) :
+                    date.DayOfWeek == DayOfWeek.Saturday ? ColorFor(CalendarPart.Saturday, Color.Blue) :
+                    date.DayOfWeek == DayOfWeek.Sunday ? ColorFor(CalendarPart.Sunday, Color.Red) : null;
+                dateEntry.ForeColor = special ?? ColorFor(CalendarPart.SolarCell, Color.Black);
+                dateEntry.SetTextStyles(solarFont, lunarFont, dateEntry.ForeColor,
+                    special ?? ColorFor(CalendarPart.LunarCell, Color.Black));
                 dateEntry.Visible = true;
             }
 

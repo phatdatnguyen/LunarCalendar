@@ -1,12 +1,13 @@
 using System.ComponentModel;
+using LunarCalendar.Events;
 
 namespace LunarCalendar
 {
     public partial class Main : Form
     {
-        private readonly int timeZone = 7; // múi giờ Việt Nam
-        private readonly LunarDate minimumLunarDate;
-        private readonly LunarDate maximumLunarDate;
+        private int timeZone => settings.TimeZone;
+        private LunarDate minimumLunarDate;
+        private LunarDate maximumLunarDate;
         private SolarDate currentSolarDate;
         private LunarDate currentLunarDate;
         private int currentMonth;
@@ -14,8 +15,21 @@ namespace LunarCalendar
         private bool updatingDayControls = true;
         private bool updatingMonthControls = true;
 
-        public Main()
+        public Main() : this(JsonEventRepository.ForCurrentUser())
         {
+            Shown += (_, _) =>
+            {
+                if (!TopLevel) return;
+                LoadSettings();
+                EventDialogs.Load(this, eventStore);
+            };
+        }
+
+        internal Main(JsonEventRepository store, SettingsStore? preferences = null)
+        {
+            eventStore = store;
+            settingsStore = preferences ?? new SettingsStore(Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LunarCalendar"));
             InitializeComponent();
 
             DateTime today = DateTime.Today;
@@ -32,6 +46,9 @@ namespace LunarCalendar
             updatingMonthControls = false;
             DayCalendar_UpdateValue();
             MonthCalendar_FillValues();
+            InitializeEvents();
+            InitializeCalendarMenu();
+            if (preferences != null) LoadSettings();
         }
 
         private void KeyPressControl(object? sender, KeyPressEventArgs e)

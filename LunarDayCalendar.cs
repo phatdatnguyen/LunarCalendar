@@ -13,6 +13,7 @@ namespace LunarCalendar
         private LunarCalendarType calendarType = LunarCalendarType.Vietnamese;
         private int timeZone = 7;
         private DateTime selectedDate = DateTime.Today;
+        private readonly ViewAppearance appearance;
         #endregion
 
         #region Properties
@@ -78,6 +79,8 @@ namespace LunarCalendar
         public LunarDayCalendar()
         {
             InitializeComponent();
+            appearance = new ViewAppearance(this);
+            ArrangeLabels();
 
             // Enable double buffering
             typeof(Panel).InvokeMember("DoubleBuffered",
@@ -87,6 +90,58 @@ namespace LunarCalendar
             UpdateCalendar();
         }
         #endregion
+
+        private void ArrangeLabels()
+        {
+            foreach (var label in panel.Controls.OfType<Label>()) label.AutoSize = false;
+            solarMonthNameLabel.TextAlign = ContentAlignment.MiddleLeft;
+            solarMonthNameLabel.SetBounds(25, 10, 278, 52);
+            solarYearLabel.TextAlign = ContentAlignment.MiddleRight;
+            solarYearLabel.SetBounds(305, 10, 118, 52);
+            solarDayLabel.SetBounds(75, 64, 310, 146);
+            solarDayOfWeekLabel.SetBounds(30, 210, 393, 66);
+            Label[] titles = [dayLabel, monthLabel, yearLabel];
+            Label[] numbers = [lunarDayLabel, lunarMonthLabel, lunarYearLabel];
+            Label[] names = [lunarDayNameLabel, lunarMonthNameLabel, lunarYearNameLabel];
+            for (int i = 0; i < 3; i++)
+            {
+                int x = i * 151;
+                titles[i].SetBounds(x, 289, 151, 40);
+                numbers[i].SetBounds(x, 329, 151, 72);
+                names[i].SetBounds(x, 438, 151, 51);
+            }
+            lunarLeapMonthLabel.SetBounds(151, 401, 151, 37);
+        }
+
+        internal void ApplySettings(CalendarSettings settings)
+        {
+            CalendarType = settings.Calendar == LunarSystem.Chinese ? LunarCalendarType.Chinese : LunarCalendarType.Vietnamese;
+            appearance.SetBackground(settings.DayBackground);
+            Style(CalendarPart.SolarHeader, "Tháng mười một", solarMonthNameLabel, solarYearLabel);
+            Style(CalendarPart.SolarDay, "30", solarDayLabel);
+            Style(CalendarPart.Weekday, "Chủ nhật", solarDayOfWeekLabel);
+            Style(CalendarPart.LunarTitles, "Tháng", dayLabel, monthLabel, yearLabel);
+            Style(CalendarPart.LunarNumbers, "8888", lunarDayLabel, lunarMonthLabel, lunarYearLabel);
+            Style(CalendarPart.LunarNames, "Nhâm Thân", lunarDayNameLabel, lunarMonthNameLabel, lunarYearNameLabel);
+            Style(CalendarPart.Leap, "nhuận", lunarLeapMonthLabel);
+
+            void Style(CalendarPart part, string sample, params Label[] labels)
+            {
+                Font font = appearance.FontFor(settings, part, labels[0].Width, sample);
+                foreach (var label in labels)
+                {
+                    label.Font = font;
+                    label.ForeColor = settings[part].Color;
+                }
+            }
+        }
+
+        internal bool PreviewLeapLabel(bool showSample)
+        {
+            bool leap = new SolarDate(selectedDate).ToLunarDate(timeZone).IsLeapMonth;
+            lunarLeapMonthLabel.Visible = showSample || leap;
+            return showSample && !leap;
+        }
 
         private void UpdateCalendar()
         {

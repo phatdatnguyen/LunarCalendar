@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "events": [
+    {
+      "id": "a1c80404-ecfa-4308-a4b7-bdbaf3309c16",
+      "title": "Quốc khánh",
+      "calendar": "Solar",
+      "start": "2020-01-01",
+      "repeat": "Yearly",
+      "day": 2,
+      "month": 9,
+      "color": "#D33A37"
+    },
+    {
+      "id": "85ecc759-0952-446b-8396-bc9f541e2e49",
+      "title": "Lễ Tạ ơn",
+      "calendar": "Solar",
+      "start": "2020-01-01",
+      "repeat": "Yearly",
+      "pattern": "NthWeekday",
+      "weekday": "Thursday",
+      "ordinal": 4,
+      "month": 11,
+      "color": "#BF6015"
+    },
+    {
+      "id": "c75930a8-55ef-4cce-8942-5dfd6aa0e03d",
+      "title": "Tết Nguyên Đán",
+      "calendar": "Lunar",
+      "start": "2020-01-01",
+      "repeat": "Yearly",
+      "day": 1,
+      "month": 1,
+      "leapMonths": "RegularOnly",
+      "color": "#AA274B"
+    },
+    {
+      "id": "ac823f9c-5794-442a-b35e-cbb3d20365a4",
+      "title": "Ăn chay ngày rằm",
+      "calendar": "Lunar",
+      "start": "2020-01-01",
+      "repeat": "Monthly",
+      "day": 15,
+      "leapMonths": "Both",
+      "color": "#187852"
+    }
+  ]
+}

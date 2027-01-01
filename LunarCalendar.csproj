@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <Content Include="LunarCalendar.ico" />
+    <None Update="Examples/SuKienMau.json" CopyToOutputDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="LunarCalendar.Tests" />
   </ItemGroup>
 
