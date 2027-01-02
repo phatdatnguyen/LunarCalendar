@@ -4,6 +4,15 @@
     <Compile Update="DateEntry.cs">
       <SubType>UserControl</SubType>
     </Compile>
+    <Compile Update="Events\Forms\CalendarDateBox.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Update="Events\Forms\EventEditorForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Events\Forms\EventManagerForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Update="LunarDayCalendar.cs">
       <SubType>UserControl</SubType>
     </Compile>
@@ -11,6 +20,15 @@
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Update="Main.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Main.Events.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Main.Settings.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Settings\CalendarSettingsForm.cs">
       <SubType>Form</SubType>
     </Compile>
   </ItemGroup>
